@@ -5,6 +5,8 @@ import dotenv from "dotenv";
 import OTP from "../models/otp.js";
 import nodemailer from "nodemailer";
 import axios from "axios";
+import RevokedToken from "../models/revokedToken.js";
+import hashToken from "../lib/tokenHash.js";
 
 dotenv.config(); //load environment variables from .env file
 
@@ -114,6 +116,33 @@ export function loginUser(req, res) {
 				message: "Internal server error",
 			});
 		});
+}
+
+export async function logoutUser(req, res) {
+	if (req.user == null) {
+		res.status(401).json({
+			message: "Unauthorized. Please login to logout.",
+		});
+		return;
+	}
+
+	const token = req.header("Authorization").replace("Bearer ", "");
+	const tokenHash = hashToken(token);
+	try {
+		await RevokedToken.updateOne(
+			{ tokenHash },
+			{ tokenHash, expiresAt: new Date(req.user.exp * 1000) },
+			{ upsert: true },
+		);
+		res.json({
+			message: "Logout successful",
+		});
+	} catch (error) {
+		res.status(500).json({
+			message: "Error logging out",
+			error: error.message,
+		});
+	}
 }
 
 export function getUser(req, res) {

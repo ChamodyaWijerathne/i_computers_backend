@@ -26,6 +26,7 @@ JWT_SECRET=<your-jwt-secret>
 - If no token is sent, public endpoints still work.
 - Protected endpoints require a valid JWT.
 - Admin-only endpoints require `req.user.role === "admin"`.
+- Access tokens are stateless JWTs, but the API stores a SHA-256 hash of each logged-out token in MongoDB until its expiry. Requests using a revoked token are rejected before expiry. MongoDB must be available for authenticated requests. There is no separate refresh-token mechanism.
 
 ### Authorization Header
 
@@ -109,7 +110,25 @@ Success response:
 }
 ```
 
-### 3) Get Current User Profile
+### 3) Logout
+
+- Method: `POST`
+- Path: `/api/users/logout`
+- Auth: Required
+
+Send the current access token in the `Authorization: Bearer <jwt_token>` header. The token is revoked immediately and cannot be used for subsequent requests.
+
+Success response:
+
+```json
+{
+  "message": "Logout successful"
+}
+```
+
+Calling logout revokes only the supplied token; other tokens issued to the same account remain valid. The revocation record is removed after the token expires.
+
+### 4) Get Current User Profile
 
 - Method: `GET`
 - Path: `/api/users/profile`
@@ -128,7 +147,7 @@ Success response:
 }
 ```
 
-### 4) Update User Profile
+### 5) Update User Profile
 
 - Method: `PUT`
 - Path: `/api/users/`
@@ -154,7 +173,7 @@ Success response:
 }
 ```
 
-### 5) Change Password
+### 6) Change Password
 
 - Method: `POST`
 - Path: `/api/users/update-password`
